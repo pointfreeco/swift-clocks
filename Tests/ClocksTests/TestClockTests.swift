@@ -105,6 +105,24 @@ import class Foundation.Thread
     try await task.value
   }
 
+  @Test
+  @available(iOS 26, macOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+  func `sleep until past deadline does not suspend`() async throws {
+    await testClock.advance(by: .seconds(10))
+    let now = testClock.now
+
+    var taskFinished = false
+    let task = Task.immediate { [testClock] in
+      try await testClock.sleep(until: .init(offset: .seconds(5)))
+      taskFinished = true
+    }
+
+    #expect(taskFinished == true)
+    try testClock.checkSleeps()
+    #expect(testClock.now == now)
+    try await task.value
+  }
+
   @Test(arguments: 1...1/*000*/)
   @available(iOS 26, macOS 26, tvOS 26, watchOS 26, visionOS 26, *)
   func run(_: Int) async throws {
