@@ -228,7 +228,18 @@ struct Feature_Previews: PreviewProvider {
 
 ### `UnimplementedClock`
 
-A clock that causes an XCTest failure when any of its endpoints are invoked.
+A clock that causes a test failure when any of its endpoints are invoked.
+
+> [!IMPORTANT]
+> `UnimplementedClock` is only available when the `IssueReporting` package trait is enabled:
+>
+> ```swift
+> .package(
+>   url: "https://github.com/pointfreeco/swift-clocks",
+>   from: "2.0.0",
+>   traits: ["IssueReporting"]
+> )
+> ```
 
 This clock is useful when a clock dependency must be provided to test a feature, but you don't
 actually expect the clock to be used in the particular execution flow you are exercising.
