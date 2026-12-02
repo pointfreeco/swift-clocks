@@ -215,6 +215,8 @@ public final class TestClock<Duration: DurationProtocol & Hashable>: NonsendingC
   ///
   /// - Parameters:
   ///   - duration: The optional amount of time to allow for all work on the clock to finish.
+  ///   - file: The file where the issue is reported if the timeout is reached.
+  ///   - line: The line where the issue is reported if the timeout is reached.
   public func run(
     timeout duration: Swift.Duration? = nil,
     file: StaticString = #file,
