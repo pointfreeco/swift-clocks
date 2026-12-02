@@ -4,7 +4,7 @@
   import os
 
   @available(iOS 14, macOS 11, tvOS 14, watchOS 7, *)
-  private let logger = Logger(subsystem: "SwiftNavigation", category: "Runtime Issues")
+  private let logger = Logger(subsystem: "Clocks", category: "Runtime Issues")
 #endif
 
 @_transparent
