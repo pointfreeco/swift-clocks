@@ -94,7 +94,7 @@ To write a test for this feature we can construct a `FeatureModel` with a `TestC
 the clock forward and assert on how the model changes:
 
 ```swift
-func testTimer() async {
+func testTimer() async throws {
   let clock = TestClock()
   let model = FeatureModel(clock: clock)
 
@@ -114,7 +114,7 @@ func testTimer() async {
   // Stop the timer, run the clock until there is no more
   // suspensions, and prove that the count did not increment.
   model.stopTimerButtonTapped()
-  await clock.run()
+  try await clock.run()
   XCTAssertEqual(model.count, 5)
 }
 ```
@@ -334,7 +334,7 @@ class FeatureModel: ObservableObject {
 This feature can also be easily tested by making use of the `TestClock` discussed above:
 
 ```swift
-func testTimer() async {
+func testTimer() async throws {
   let clock = TestClock()
   let model = FeatureModel(clock: clock)
 
@@ -348,7 +348,7 @@ func testTimer() async {
   XCTAssertEqual(model.count, 5)
 
   model.stopTimerButtonTapped()
-  await clock.run()
+  try await clock.run()
 }
 ```
 

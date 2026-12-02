@@ -44,7 +44,7 @@ import class Foundation.Thread
       taskFinished = true
     }
 
-    await testClock.run()
+    try await testClock.run()
     #expect(count == 1)
     #expect(taskFinished == true)
     try await task.value
@@ -122,7 +122,7 @@ import class Foundation.Thread
       taskFinished = true
     }
 
-    await testClock.run()
+    try await testClock.run()
     #expect(count == 1_000)
     #expect(taskFinished == true)
     try await task.value
@@ -353,25 +353,61 @@ import class Foundation.Thread
     #expect(count == 5)
   }
 
-  #if IssueReporting
-    @Test
-    @available(iOS 26, macOS 26, tvOS 26, watchOS 26, visionOS 26, *)
-    func `run reports an issue when it times out`() async throws {
-      let task = Task.immediate { [clock] in
-        try await clock.sleep(for: .seconds(1))
-        _ = { Thread.sleep(forTimeInterval: 1) }()
-      }
-
-      await expectReportsIssue {
-        await testClock.run(timeout: .milliseconds(1))
-      } matching: {
-        $0.description.contains("Expected all sleeps to finish")
-      }
-
-      task.cancel()
-      try? await task.value
+  @Test
+  @available(iOS 26, macOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+  func `run throws when it times out`() async throws {
+    let task = Task.immediate { [clock] in
+      try await clock.sleep(for: .seconds(1))
+      _ = { Thread.sleep(forTimeInterval: 1) }()
     }
-  #endif
+
+    let error = await #expect(throws: TimeoutError.self) {
+      try await testClock.run(timeout: .milliseconds(1))
+    }
+    #expect(error?.duration == .milliseconds(1))
+    #expect(error?.description.contains("Expected all sleeps to finish") == true)
+
+    task.cancel()
+    try? await task.value
+  }
+
+  @Test(.timeLimit(.minutes(1)))
+  @available(iOS 26, macOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+  func `run throws when an unbounded timer times out`() async throws {
+    let task = Task.immediate { [clock] in
+      while true {
+        try await clock.sleep(for: .seconds(1))
+      }
+    }
+
+    await #expect(throws: TimeoutError.self) {
+      try await testClock.run(timeout: .milliseconds(100))
+    }
+
+    task.cancel()
+    try? await task.value
+  }
+
+  @Test(.timeLimit(.minutes(1)))
+  @available(iOS 26, macOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+  func `run throws cancellation error when cancelled`() async throws {
+    let timer = Task.immediate { [clock] in
+      while true {
+        try await clock.sleep(for: .seconds(1))
+      }
+    }
+    let run = Task.immediate { [testClock] in
+      try await testClock.run()
+    }
+
+    run.cancel()
+    await #expect(throws: CancellationError.self) {
+      try await run.value
+    }
+
+    timer.cancel()
+    try? await timer.value
+  }
 
   @Test
   @available(iOS 26, macOS 26, tvOS 26, watchOS 26, visionOS 26, *)
@@ -380,7 +416,7 @@ import class Foundation.Thread
     #expect(throws: SuspensionError.self) {
       try testClock.checkSleeps()
     }
-    await testClock.run()
+    try await testClock.run()
   }
 
   @Test
@@ -393,7 +429,7 @@ import class Foundation.Thread
         events.append(index)
       }
     }
-    await testClock.run()
+    try await testClock.run()
     #expect(events == Array(1...10).reversed())
   }
 }
