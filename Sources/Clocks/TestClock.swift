@@ -284,6 +284,33 @@ public final class TestClock<Duration: DurationProtocol & Hashable>: NonsendingC
     else { throw SuspensionError() }
   }
 
+  /// An error that indicates there are actively suspending sleeps scheduled on the clock.
+  ///
+  /// This error is thrown automatically by ``TestClock/checkSleeps()`` if there are actively
+  /// suspending sleeps scheduled on the clock.
+  public struct SuspensionError: Error {}
+
+  /// An error that indicates a clock did not finish running before its timeout was reached.
+  ///
+  /// This error is thrown automatically by ``TestClock/run(timeout:)`` if there are still actively
+  /// suspending sleeps scheduled on the clock once the timeout is reached.
+  public struct TimeoutError: Error, CustomStringConvertible {
+    /// The amount of real world time the clock was allowed to run for.
+    public let duration: Swift.Duration
+
+    public var description: String {
+      """
+      Expected all sleeps to finish, but some are still suspending after \(duration).
+
+      There are sleeps suspending. This could mean you are not advancing the test clock far \
+      enough for your feature to execute its logic, or there could be a bug in your feature's \
+      logic.
+
+      You can also increase the timeout of 'run' to be greater than \(duration).
+      """
+    }
+  }
+
   private struct State {
     var now: Instant
     var advancementContinuations: [Int: CheckedContinuation<Void, Never>] = [:]
@@ -331,33 +358,6 @@ extension Clock where Self == TestClock<Swift.Duration> {
   /// Constructs and returns an ``TestClock``.
   public static var test: Self {
     TestClock()
-  }
-}
-
-/// An error that indicates there are actively suspending sleeps scheduled on the clock.
-///
-/// This error is thrown automatically by ``TestClock/checkSleeps()`` if there are actively
-/// suspending sleeps scheduled on the clock.
-public struct SuspensionError: Error {}
-
-/// An error that indicates a clock did not finish running before its timeout was reached.
-///
-/// This error is thrown automatically by ``TestClock/run(timeout:)`` if there are still actively
-/// suspending sleeps scheduled on the clock once the timeout is reached.
-@available(iOS 16, macOS 13, tvOS 16, watchOS 9, *)
-public struct TimeoutError: Error, CustomStringConvertible {
-  /// The amount of real world time the clock was allowed to run for.
-  public let duration: Duration
-
-  public var description: String {
-    """
-    Expected all sleeps to finish, but some are still suspending after \(duration).
-
-    There are sleeps suspending. This could mean you are not advancing the test clock far enough \
-    for your feature to execute its logic, or there could be a bug in your feature's logic.
-
-    You can also increase the timeout of 'run' to be greater than \(duration).
-    """
   }
 }
 

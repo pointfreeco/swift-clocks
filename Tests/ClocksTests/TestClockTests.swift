@@ -361,7 +361,7 @@ import class Foundation.Thread
       _ = { Thread.sleep(forTimeInterval: 1) }()
     }
 
-    let error = await #expect(throws: TimeoutError.self) {
+    let error = await #expect(throws: TestClock<Duration>.TimeoutError.self) {
       try await testClock.run(timeout: .milliseconds(1))
     }
     #expect(error?.duration == .milliseconds(1))
@@ -380,7 +380,7 @@ import class Foundation.Thread
       }
     }
 
-    await #expect(throws: TimeoutError.self) {
+    await #expect(throws: TestClock<Duration>.TimeoutError.self) {
       try await testClock.run(timeout: .milliseconds(100))
     }
 
@@ -413,7 +413,7 @@ import class Foundation.Thread
   @available(iOS 26, macOS 26, tvOS 26, watchOS 26, visionOS 26, *)
   func `check sleeps`() async throws {
     _ = Task.immediate { [clock] in try await clock.sleep(for: .seconds(0)) }
-    #expect(throws: SuspensionError.self) {
+    #expect(throws: TestClock<Duration>.SuspensionError.self) {
       try testClock.checkSleeps()
     }
     try await testClock.run()
