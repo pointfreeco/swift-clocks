@@ -1,4 +1,4 @@
-#if (canImport(RegexBuilder) || !os(macOS) && !targetEnvironment(macCatalyst)) && canImport(SwiftUI)
+#if (canImport(RegexBuilder) || !os(macOS) && !targetEnvironment(macCatalyst)) && canImport(SwiftUI) && !os(Android)
   public import SwiftUI
 
   @available(macOS 13, iOS 16, watchOS 9, tvOS 16, *)
