@@ -114,7 +114,7 @@ public final class TestClock<Duration: DurationProtocol & Hashable>: NonsendingC
       return
     }
 
-    let acknowledgement = try await withTaskCancellationHandler {
+    let acknowledgement: Acknowledgement? = try await withTaskCancellationHandler {
       try await withCheckedThrowingContinuation { continuation in
         let registration = self.state.withLock { state in
           guard !Task.isCancelled else { return Registration.cancelled }
