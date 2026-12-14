@@ -265,6 +265,8 @@ public final class TestClock<Duration: DurationProtocol & Hashable>: NonsendingC
     else { throw SuspensionError() }
   }
 
+  package struct SuspensionError: Error {}
+
   package struct TimeoutError: Error, CustomStringConvertible {
     package let duration: Swift.Duration
     package var description: String {
