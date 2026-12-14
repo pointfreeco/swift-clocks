@@ -265,21 +265,9 @@ public final class TestClock<Duration: DurationProtocol & Hashable>: NonsendingC
     else { throw SuspensionError() }
   }
 
-  /// An error that indicates there are actively suspending sleeps scheduled on the clock.
-  ///
-  /// This error is thrown automatically by ``TestClock/checkSleeps()`` if there are actively
-  /// suspending sleeps scheduled on the clock.
-  public struct SuspensionError: Error {}
-
-  /// An error that indicates a clock did not finish running before its timeout was reached.
-  ///
-  /// This error is thrown automatically by ``TestClock/run(timeout:)`` if there are still actively
-  /// suspending sleeps scheduled on the clock once the timeout is reached.
-  public struct TimeoutError: Error, CustomStringConvertible {
-    /// The amount of real world time the clock was allowed to run for.
-    public let duration: Swift.Duration
-
-    public var description: String {
+  package struct TimeoutError: Error, CustomStringConvertible {
+    package let duration: Swift.Duration
+    package var description: String {
       """
       Expected all sleeps to finish, but some are still suspending after \(duration).
 
