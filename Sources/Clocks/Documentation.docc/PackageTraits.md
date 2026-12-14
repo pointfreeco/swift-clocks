@@ -6,9 +6,9 @@ to get access to the unimplemented clock.
 ## Overview
 
 The clocks in this library report an issue when they detect that they are being used incorrectly.
-By default those issues are logged to the console, but if you would like them to be more prominent, 
-you can opt into reporting them with [IssueReporting][swift-issue-reporting] using 
- [package traits][se-0450].
+By default those issues are surfaced as purple runtime warnings in Xcode, but if you would like them
+to also be test failures, you can opt into reporting them with
+[IssueReporting][swift-issue-reporting] using [package traits][se-0450].
 
 To enable a trait, update your Package.swift to depend on Clocks with the `traits` argument 
 specified: 
@@ -35,8 +35,8 @@ not ``UnimplementedClock`` exists at all.
 * Test clocks can only sleep from isolated contexts. Invoking ``TestClock/sleep(until:tolerance:)``
   from a nonisolated context cannot be deterministically tested. When the library detects this
   invalid situation at runtime it reports and issue (using [IssueReporting][swift-issue-reporting]), 
-  which turns into a test failure when running tests. These test failures are turned in console
-  logs when the trait is disabled.
+  which turns into a test failure when running tests. These test failures are turned into purple
+  runtime warnings in Xcode when the trait is disabled.
 * The ``UnimplementedClock``, along with 
   [`.unimplemented`](<doc:_Concurrency/Clock/unimplemented(fileID:filePath:line:column:)>), are 
   omitted from the library when the trait is disabled.
