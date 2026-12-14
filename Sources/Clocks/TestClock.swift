@@ -191,8 +191,8 @@ public final class TestClock<Duration: DurationProtocol & Hashable>: NonsendingC
   ///
   /// This method is useful for letting a clock run to its end without having to explicitly account
   /// for each sleep. By default, it suspends until all sleeps finish. It is possible to run a clock
-  /// that never finishes, such as one with an unbounded timer. Pass a timeout to throw a
-  /// ``TimeoutError`` if the timeout duration is reached:
+  /// that never finishes, such as one with an unbounded timer. Pass a timeout to throw an error if
+  /// the timeout duration is reached:
   ///
   /// ```swift
   /// let clock = TestClock()
@@ -201,12 +201,12 @@ public final class TestClock<Duration: DurationProtocol & Hashable>: NonsendingC
   ///     try await clock.sleep(for: .seconds(1))
   ///   }
   /// }
-  /// try await clock.run(timeout: .seconds(1))  // Throws 'TimeoutError'
+  /// try await clock.run(timeout: .seconds(1))  // Throws a timeout error
   /// ```
   ///
   /// - Parameter duration: The optional amount of real world time to allow for all work on the
   ///   clock to finish.
-  /// - Throws: A ``TimeoutError`` if sleeps are still suspending when the timeout is reached, or a
+  /// - Throws: An error if sleeps are still suspending when the timeout is reached, or a
   ///   `CancellationError` if the surrounding task is cancelled.
   public func run(timeout duration: Swift.Duration? = nil) async throws {
     func run() async throws {
@@ -247,7 +247,7 @@ public final class TestClock<Duration: DurationProtocol & Hashable>: NonsendingC
   /// Task {
   ///   try await clock.sleep(for: .seconds(1))
   /// }
-  /// try await clock.checkSleeps()
+  /// try clock.checkSleeps()
   /// ```
   ///
   /// However, the following will not throw because advancing the clock has finished the suspension:
@@ -257,7 +257,7 @@ public final class TestClock<Duration: DurationProtocol & Hashable>: NonsendingC
   /// Task {
   ///   try await clock.sleep(for: .seconds(1))
   /// }
-  /// await clock.advance(for: .seconds(1))
+  /// await clock.advance(by: .seconds(1))
   /// try clock.checkSleeps()
   /// ```
   public func checkSleeps() throws {

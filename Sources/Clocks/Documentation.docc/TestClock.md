@@ -13,9 +13,7 @@
 - ``advance(by:)``
 - ``advance(to:)``
 - ``run(timeout:)``
-- ``TimeoutError``
 
 ### Checking for suspension
 
 - ``checkSleeps()``
-- ``SuspensionError``
