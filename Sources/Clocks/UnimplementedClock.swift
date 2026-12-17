@@ -1,11 +1,10 @@
-#if (canImport(RegexBuilder) || !os(macOS) && !targetEnvironment(macCatalyst))
-  import ConcurrencyExtras
-  import Foundation
-  import IssueReporting
-
-  /// A clock that causes an XCTest failure when any of its endpoints are invoked.
+#if IssueReporting
+  /// A clock that causes a test failure when any of its endpoints are invoked.
   ///
-  /// This test is useful when a clock dependency must be provided to test a feature, but you don't
+  /// > Important: This clock is only available when the `IssueReporting` package trait is enabled.
+  /// > See <doc:PackageTraits> for more information.
+  ///
+  /// This clock is useful when a clock dependency must be provided to test a feature, but you don't
   /// actually expect time-based asynchrony to occur in the particular execution flow you are
   /// exercising.
   ///
@@ -60,12 +59,12 @@
   /// ```
   ///
   /// If this test passes it definitively proves that the clock is not used at all in the user flow
-  /// being tested, making this test stronger. If in the future the increment and decrement endpoints
-  /// start making use of time-based asynchrony using the clock, we will be instantly notified by test
-  /// failures. This will help us find the tests that should be updated to assert on the new behavior
-  /// in the feature.
+  /// being tested, making this test stronger. If in the future the increment and decrement
+  /// endpoints start making use of time-based asynchrony using the clock, we will be instantly
+  /// notified by test failures. This will help us find the tests that should be updated to assert
+  /// on the new behavior in the feature.
   @available(iOS 16, macOS 13, tvOS 16, watchOS 9, *)
-  public struct UnimplementedClock<Duration: DurationProtocol & Hashable>: Clock {
+  public struct UnimplementedClock<Duration: DurationProtocol & Hashable>: NonsendingClock {
     public struct Instant: InstantProtocol {
       fileprivate let rawValue: AnyClock<Duration>.Instant
 
@@ -89,7 +88,7 @@
     private let line: UInt
     private let column: UInt
 
-    public init<C: Clock>(
+    public init<C: NonsendingClock>(
       _ base: C,
       name: String = "\(C.self)",
       fileID: StaticString = #fileID,
@@ -107,7 +106,7 @@
 
     public init(
       name: String = "Clock",
-      now: ImmediateClock<Duration>.Instant = .init(),
+      now: ImmediateClock<Duration>.Instant = ImmediateClock<Duration>.Instant(),
       fileID: StaticString = #fileID,
       filePath: StaticString = #filePath,
       line: UInt = #line,
@@ -159,23 +158,44 @@
 
   @available(iOS 16, macOS 13, tvOS 16, watchOS 9, *)
   extension UnimplementedClock where Duration == Swift.Duration {
-    public init(name: String = "Clock") {
-      self.init(name: name, now: .init())
+    public init(
+      name: String = "Clock",
+      fileID: StaticString = #fileID,
+      filePath: StaticString = #filePath,
+      line: UInt = #line,
+      column: UInt = #column
+    ) {
+      self.init(
+        name: name,
+        now: ImmediateClock<Duration>.Instant(),
+        fileID: fileID,
+        filePath: filePath,
+        line: line,
+        column: column
+      )
     }
   }
 
   @available(iOS 16, macOS 13, tvOS 16, watchOS 9, *)
   extension Clock where Self == UnimplementedClock<Swift.Duration> {
-    /// A clock that causes an XCTest failure when any of its endpoints are invoked.
+    /// A clock that causes a test failure when any of its endpoints are invoked.
     ///
-    /// Constructs and returns an ``UnimplementedClock``
+    /// Constructs and returns an ``UnimplementedClock``.
+    ///
+    /// > Important: This clock is only available when the `IssueReporting` package trait is
+    /// > enabled. See <doc:PackageTraits> for more information.
     public static func unimplemented(
       fileID: StaticString = #fileID,
       filePath: StaticString = #filePath,
       line: UInt = #line,
       column: UInt = #column
     ) -> Self {
-      UnimplementedClock(fileID: fileID, filePath: filePath, line: line, column: column)
+      UnimplementedClock(
+        fileID: fileID,
+        filePath: filePath,
+        line: line,
+        column: column
+      )
     }
   }
 #endif
