@@ -114,12 +114,12 @@ public final class TestClock<Duration: DurationProtocol & Hashable>: NonsendingC
       return
     }
 
-    let acknowledgement = try await withTaskCancellationHandler {
+    let acknowledgement: Acknowledgement? = try await withTaskCancellationHandler {
       try await withCheckedThrowingContinuation { continuation in
         let registration = self.state.withLock { state in
           guard !Task.isCancelled else { return Registration.cancelled }
           guard deadline >= state.now else { return Registration.deadlinePassed }
-          state.sleeps.append(
+          state.insert(
             State.Sleep(
               id: id,
               deadline: deadline,
@@ -166,7 +166,6 @@ public final class TestClock<Duration: DurationProtocol & Hashable>: NonsendingC
     while true {
       let sleep: State.Sleep? = self.state.withLock { state in
         guard deadline >= state.now else { return nil }
-        state.sleeps.sort { $0.deadline < $1.deadline }
         guard
           let next = state.sleeps.first,
           deadline >= next.deadline
@@ -211,7 +210,7 @@ public final class TestClock<Duration: DurationProtocol & Hashable>: NonsendingC
   public func run(timeout duration: Swift.Duration? = nil) async throws {
     func run() async throws {
       while let deadline = self.state.withLock({
-        $0.sleeps.min(by: { $0.deadline < $1.deadline })?.deadline
+        $0.sleeps.first?.deadline
       }) {
         try Task.checkCancellation()
         await self.advance(to: deadline)
@@ -285,6 +284,25 @@ public final class TestClock<Duration: DurationProtocol & Hashable>: NonsendingC
   private struct State {
     var now: Instant
     var sleeps: [Sleep] = []
+
+    mutating func insert(_ sleep: Sleep) {
+      guard let last = sleeps.last, sleep.deadline < last.deadline
+      else {
+        sleeps.append(sleep)
+        return
+      }
+      var lowerBound = sleeps.startIndex
+      var upperBound = sleeps.endIndex
+      while lowerBound < upperBound {
+        let middle = lowerBound + (upperBound - lowerBound) / 2
+        if sleeps[middle].deadline <= sleep.deadline {
+          lowerBound = middle + 1
+        } else {
+          upperBound = middle
+        }
+      }
+      sleeps.insert(sleep, at: lowerBound)
+    }
 
     struct Sleep {
       let id: Int
