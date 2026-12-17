@@ -103,15 +103,17 @@ public final class TestClock<Duration: DurationProtocol & Hashable>: NonsendingC
     try Task.checkCancellation()
     let id = GUID.next()
     let isolation: (any Actor)? = #isolation
-    guard let isolation
-    else {
+    if isolation == nil {
       reportIssue(
         """
         'TestClock' cannot sleep in nonisolated contexts because it cannot be deterministically \
         tested. Call 'sleep' from actor-isolated code.
+
+        If this sleep is in a Composable Architecture effect, enable the library's \
+        'ReliableConcurrency' package trait to run effects on the main actor, or use version 1.0 \
+        of 'swift-clocks'.
         """
       )
-      return
     }
 
     let acknowledgement: Acknowledgement? = try await withTaskCancellationHandler {
@@ -178,10 +180,12 @@ public final class TestClock<Duration: DurationProtocol & Hashable>: NonsendingC
         return next
       }
       guard let sleep else { return }
-      await sleep.isolation.run { isolation in
-        await withCheckedContinuation { continuation in
-          sleep.continuation.resume(returning: Acknowledgement(continuation: continuation))
+      if let isolation = sleep.isolation {
+        await isolation.run { _ in
+          await sleep.wake()
         }
+      } else {
+        await sleep.wake()
       }
     }
   }
@@ -307,8 +311,14 @@ public final class TestClock<Duration: DurationProtocol & Hashable>: NonsendingC
     struct Sleep {
       let id: Int
       let deadline: Instant
-      let isolation: any Actor
+      let isolation: (any Actor)?
       let continuation: CheckedContinuation<Acknowledgement?, any Error>
+
+      func wake() async {
+        await withCheckedContinuation { continuation in
+          self.continuation.resume(returning: Acknowledgement(continuation: continuation))
+        }
+      }
     }
   }
 

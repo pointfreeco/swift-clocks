@@ -386,13 +386,55 @@ import class Foundation.Thread
     @Test
     @available(iOS 26, macOS 26, tvOS 26, watchOS 26, visionOS 26, *)
     func `reports issue when sleeping from nonisolated context`() async throws {
+      var task: Task<Void, any Error>?
       expectReportsIssue {
-        _ = Task.immediate { @concurrent [clock] in
+        task = Task.immediate { @concurrent [clock] in
           try await clock.sleep(for: .seconds(1))
         }
       } matching: {
         $0.description.contains("'TestClock' cannot sleep in nonisolated contexts")
       }
+      await testClock.advance(by: .seconds(1))
+      try await task?.value
+    }
+
+    @Test
+    @available(iOS 26, macOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+    func `sleeps until advanced from nonisolated context`() async throws {
+      let finished = LockIsolated(false)
+      var task: Task<Void, any Error>?
+      expectReportsIssue {
+        task = Task.immediate { @concurrent [clock] in
+          try await clock.sleep(for: .seconds(2))
+          finished.withLock { $0 = true }
+        }
+      } matching: {
+        $0.description.contains("'TestClock' cannot sleep in nonisolated contexts")
+      }
+      await testClock.advance(by: .seconds(1))
+      #expect(throws: (any Error).self) { try testClock.checkSleeps() }
+      #expect(finished.withLock { $0 } == false)
+
+      await testClock.advance(by: .seconds(1))
+      try await task?.value
+      #expect(finished.withLock { $0 } == true)
+      try testClock.checkSleeps()
+    }
+
+    @Test
+    @available(iOS 26, macOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+    func `cancels sleep from nonisolated context`() async throws {
+      var task: Task<Void, any Error>?
+      expectReportsIssue {
+        task = Task.immediate { @concurrent [clock] in
+          try await clock.sleep(for: .seconds(1))
+        }
+      } matching: {
+        $0.description.contains("'TestClock' cannot sleep in nonisolated contexts")
+      }
+      task?.cancel()
+      await #expect(throws: CancellationError.self) { try await task?.value }
+      try testClock.checkSleeps()
     }
   #endif
 
