@@ -67,7 +67,14 @@
 #if compiler(>=6.4)
   @available(macOS 13.0, iOS 16.0, watchOS 9.0, tvOS 16.0, *)
 #else
-  @available(*, unavailable, message: "'TestClock' requires Swift 6.4")
+  @available(
+    *,
+    unavailable,
+    message: """
+      'TestClock' requires Swift 6.4. Add an explicit dependency on Clocks 1.0 to use the older \
+      'TestClock'
+      """
+  )
 #endif
 public final class TestClock<Duration: DurationProtocol & Hashable>: NonsendingClock, Sendable {
   public struct Instant: InstantProtocol {
@@ -364,7 +371,9 @@ extension Clock where Self == TestClock<Swift.Duration> {
 }
 
 extension Actor {
-  package func run<Failure>(operation: @Sendable (isolated Self) async throws(Failure) -> Void) async throws(Failure) {
+  package func run<Failure>(operation: @Sendable (isolated Self) async throws(Failure) -> Void)
+    async throws(Failure)
+  {
     try await operation(self)
   }
 }
