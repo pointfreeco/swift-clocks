@@ -12,9 +12,8 @@
 
 - ``advance(by:)``
 - ``advance(to:)``
-- ``run(timeout:file:line:)``
+- ``run(timeout:)``
 
 ### Checking for suspension
 
 - ``checkSleeps()``
-- ``SuspensionError``

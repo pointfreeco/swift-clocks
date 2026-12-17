@@ -46,7 +46,7 @@
 ///
 /// ```swift
 /// @Test
-/// func timer() async {
+/// func timer() async throws {
 ///   let clock = TestClock()
 ///   let model = FeatureModel(clock: clock)
 ///
@@ -60,7 +60,7 @@
 ///   #expect(model.count == 5)
 ///
 ///   model.stopTimerButtonTapped()
-///   await clock.run()
+///   try await clock.run()
 /// }
 /// ```
 ///
@@ -191,56 +191,48 @@ public final class TestClock<Duration: DurationProtocol & Hashable>: NonsendingC
   ///
   /// This method is useful for letting a clock run to its end without having to explicitly account
   /// for each sleep. By default, it suspends until all sleeps finish. It is possible to run a clock
-  /// that never finishes, such as one with an unbounded timer. Pass a timeout to report an issue if
-  /// the timeout duration is reached.
+  /// that never finishes, such as one with an unbounded timer. Pass a timeout to throw an error if
+  /// the timeout duration is reached:
   ///
-  /// - Parameters:
-  ///   - duration: The optional amount of time to allow for all work on the clock to finish.
-  ///   - file: The file where the issue is reported if the timeout is reached.
-  ///   - line: The line where the issue is reported if the timeout is reached.
-  public func run(
-    timeout duration: Swift.Duration? = nil,
-    file: StaticString = #file,
-    line: UInt = #line
-  ) async {
-    func run() async {
+  /// ```swift
+  /// let clock = TestClock()
+  /// Task {
+  ///   while true {
+  ///     try await clock.sleep(for: .seconds(1))
+  ///   }
+  /// }
+  /// try await clock.run(timeout: .seconds(1))  // Throws a timeout error
+  /// ```
+  ///
+  /// - Parameter duration: The optional amount of real world time to allow for all work on the
+  ///   clock to finish.
+  /// - Throws: An error if sleeps are still suspending when the timeout is reached, or a
+  ///   `CancellationError` if the surrounding task is cancelled.
+  public func run(timeout duration: Swift.Duration? = nil) async throws {
+    func run() async throws {
       while let deadline = self.state.withLock({
         $0.sleeps.min(by: { $0.deadline < $1.deadline })?.deadline
       }) {
+        try Task.checkCancellation()
         await self.advance(to: deadline)
       }
     }
     guard let duration
     else {
-      await run()
+      try await run()
       return
     }
 
-    do {
-      try await withThrowingTaskGroup(of: Void.self) { group in
-        group.addTask {
-          try await Task.sleep(for: duration)
-          throw CancellationError()
-        }
-        group.addTask {
-          await run()
-        }
-        try await group.next()
-        group.cancelAll()
+    try await withThrowingTaskGroup(of: Void.self) { group in
+      defer { group.cancelAll() }
+      group.addTask {
+        try await Task.sleep(for: duration)
+        throw TimeoutError(duration: duration)
       }
-    } catch {
-      reportIssue(
-        """
-        Expected all sleeps to finish, but some are still suspending after \(duration).
-
-        There are sleeps suspending. This could mean you are not advancing the test clock far enough
-        for your feature to execute its logic, or there could be a bug in your feature's logic.
-
-        You can also increase the timeout of 'run' to be greater than \(duration).
-        """,
-        fileID: file,
-        line: line
-      )
+      group.addTask {
+        try await run()
+      }
+      try await group.next()
     }
   }
 
@@ -255,7 +247,7 @@ public final class TestClock<Duration: DurationProtocol & Hashable>: NonsendingC
   /// Task {
   ///   try await clock.sleep(for: .seconds(1))
   /// }
-  /// try await clock.checkSleeps()
+  /// try clock.checkSleeps()
   /// ```
   ///
   /// However, the following will not throw because advancing the clock has finished the suspension:
@@ -265,12 +257,29 @@ public final class TestClock<Duration: DurationProtocol & Hashable>: NonsendingC
   /// Task {
   ///   try await clock.sleep(for: .seconds(1))
   /// }
-  /// await clock.advance(for: .seconds(1))
+  /// await clock.advance(by: .seconds(1))
   /// try clock.checkSleeps()
   /// ```
   public func checkSleeps() throws {
     guard state.withLock(\.sleeps.isEmpty)
     else { throw SuspensionError() }
+  }
+
+  package struct SuspensionError: Error {}
+
+  package struct TimeoutError: Error, CustomStringConvertible {
+    package let duration: Swift.Duration
+    package var description: String {
+      """
+      Expected all sleeps to finish, but some are still suspending after \(duration).
+
+      There are sleeps suspending. This could mean you are not advancing the test clock far \
+      enough for your feature to execute its logic, or there could be a bug in your feature's \
+      logic.
+
+      You can also increase the timeout of 'run' to be greater than \(duration).
+      """
+    }
   }
 
   private struct State {
@@ -325,12 +334,6 @@ extension Clock where Self == TestClock<Swift.Duration> {
     TestClock()
   }
 }
-
-/// An error that indicates there are actively suspending sleeps scheduled on the clock.
-///
-/// This error is thrown automatically by ``TestClock/checkSleeps()`` if there are actively
-/// suspending sleeps scheduled on the clock.
-public struct SuspensionError: Error {}
 
 extension Actor {
   package func run<Failure>(operation: @Sendable (isolated Self) async throws(Failure) -> Void) async throws(Failure) {
