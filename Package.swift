@@ -19,6 +19,12 @@ let package = Package(
       targets: ["Clocks"]
     )
   ],
+  traits: [
+    .trait(
+      name: "IssueReporting",
+      description: "A placeholder for Clocks 2.0. This trait has no effect and is not meant to be used until then."
+    )
+  ],
   dependencies: [
     .package(url: "https://github.com/apple/swift-docc-plugin", from: "1.0.0"),
     .package(url: "https://github.com/pointfreeco/swift-concurrency-extras", from: "1.0.0"),
