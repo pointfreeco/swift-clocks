@@ -4,9 +4,6 @@ import PackageDescription
 
 let package = Package(
   name: "swift-clocks",
-  // NB: While the `Clock` protocol is iOS 16+, etc., the package should support earlier platforms
-  //     so that depending libraries and applications can conditionally use the library via
-  //     availability checks.
   platforms: [
     .iOS(.v15),
     .macOS(.v12),
@@ -22,28 +19,32 @@ let package = Package(
   traits: [
     .trait(
       name: "IssueReporting",
-      description: "A placeholder for Clocks 2.0. This trait has no effect and is not meant to be used until then."
-    )
+      description: "Surface logical issues as unobtrusive runtime warnings and test failures"
+    ),
   ],
   dependencies: [
     .package(url: "https://github.com/apple/swift-docc-plugin", from: "1.0.0"),
-    .package(url: "https://github.com/pointfreeco/swift-concurrency-extras", from: "1.0.0"),
-    .package(url: "https://github.com/pointfreeco/swift-issue-reporting", from: "2.1.0"),
+    .package(url: "https://github.com/pointfreeco/swift-issue-reporting", from: "2.1.2"),
   ],
   targets: [
     .target(
       name: "Clocks",
       dependencies: [
-        .product(name: "ConcurrencyExtras", package: "swift-concurrency-extras"),
-        .product(name: "IssueReporting", package: "swift-issue-reporting"),
+        "Clocks2",
+        .product(
+          name: "IssueReporting",
+          package: "swift-issue-reporting",
+          condition: .when(traits: ["IssueReporting"])
+        ),
       ]
     ),
     .testTarget(
       name: "ClocksTests",
       dependencies: [
-        "Clocks"
+        "Clocks",
       ]
     ),
+    .target(name: "Clocks2")
   ],
   swiftLanguageModes: [.v6]
 )

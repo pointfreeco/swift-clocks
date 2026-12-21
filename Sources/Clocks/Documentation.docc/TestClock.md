@@ -6,15 +6,14 @@
 
 - ``_Concurrency/Clock/test``
 - ``init(now:)``
-- ``init()``
+- ``init(fileID:filePath:line:column:)``
 
 ### Controlling time
 
 - ``advance(by:)``
 - ``advance(to:)``
-- ``run(timeout:file:line:)``
+- ``run(timeout:)``
 
 ### Checking for suspension
 
-- ``checkSuspension()``
-- ``SuspensionError``
+- ``checkSleeps()``

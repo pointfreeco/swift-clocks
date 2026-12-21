@@ -29,4 +29,8 @@ is easier to test and debug.
 
 - ``AnyClock``
 
+### Configuration
+
+- <doc:PackageTraits>
+
 [swift-async-algorithms]: http://github.com/apple/swift-async-algorithms
