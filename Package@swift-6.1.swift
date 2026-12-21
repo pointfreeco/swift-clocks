@@ -4,9 +4,6 @@ import PackageDescription
 
 let package = Package(
   name: "swift-clocks",
-  // NB: While the `Clock` protocol is iOS 16+, etc., the package should support earlier platforms
-  //     so that depending libraries and applications can conditionally use the library via
-  //     availability checks.
   platforms: [
     .iOS(.v13),
     .macOS(.v10_15),
@@ -22,7 +19,7 @@ let package = Package(
   traits: [
     .trait(
       name: "IssueReporting",
-      description: "A placeholder for Clocks 2.0. This trait has no effect and is not meant to be used until then."
+      description: "Surface logical issues as unobtrusive runtime warnings and test failures"
     )
   ],
   dependencies: [
