@@ -31,6 +31,7 @@ let package = Package(
     .target(
       name: "Clocks",
       dependencies: [
+        "Clocks2",
         .product(name: "ConcurrencyExtras", package: "swift-concurrency-extras"),
         .product(name: "IssueReporting", package: "xctest-dynamic-overlay"),
       ]
@@ -41,6 +42,7 @@ let package = Package(
         "Clocks"
       ]
     ),
+    .target(name: "Clocks2"),
   ],
   swiftLanguageModes: [.v6]
 )
