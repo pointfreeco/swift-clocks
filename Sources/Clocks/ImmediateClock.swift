@@ -103,6 +103,10 @@
 ///   }
 /// }
 /// ```
+///
+/// > Important: An immediate clock never suspends, so it is not appropriate for unbounded loops or
+/// > timers, which can keep other tasks on the same actor from ever running. Use a ``TestClock`` in
+/// > tests, or a `ContinuousClock` in previews.
 @available(iOS 16, macOS 13, tvOS 16, watchOS 9, *)
 public final class ImmediateClock<Duration>: NonsendingClock, Sendable
 where
